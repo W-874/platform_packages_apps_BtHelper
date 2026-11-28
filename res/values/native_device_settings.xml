@@ -8,7 +8,7 @@
     <string name="native_one_bud_anc">Noise cancellation with one earbud</string>
     <string name="native_volume_swipe">Swipe to adjust volume</string>
     <string name="native_case_tones">Charging case sounds</string>
-    <string name="native_press_speed">Press speed</string>
+    <string name="native_press_speed">Multi-press speed</string>
     <string name="native_press_hold_duration">Press and hold duration</string>
     <string name="native_press_default">Default</string>
     <string name="native_press_slower">Slower</string>
@@ -23,13 +23,14 @@
     <string name="native_left_press_hold">Left earbud press and hold</string>
     <string name="native_right_press_hold">Right earbud press and hold</string>
     <string name="native_siri" translatable="false">Siri</string>
-    <string name="native_volume_swipe_duration">Volume swipe duration</string>
+    <string name="native_volume_swipe_duration">Volume swipe length</string>
     <string name="native_chime_volume">Tone volume</string>
     <string name="native_crown_reversed">Reverse Digital Crown volume direction</string>
     <string name="native_accessory_ear_detection">Headset ear detection</string>
     <string name="native_auto_connect">Connect automatically</string>
-    <string name="native_conversation_volume">Conversation volume</string>
-    <string name="native_adaptive_noise_level">Adaptive noise level</string>
+    <string name="native_conversation_settings">Conversation awareness settings</string>
+    <string name="native_conversation_volume">Media volume while speaking</string>
+    <string name="native_adaptive_noise_level">Adaptive Audio strength</string>
     <string name="native_percent">%1$d%%</string>
     <!-- %1$s is a listening mode name, for example “Transparency”. -->
     <string name="native_cycle_mode">Include %1$s in press-and-hold cycle</string>

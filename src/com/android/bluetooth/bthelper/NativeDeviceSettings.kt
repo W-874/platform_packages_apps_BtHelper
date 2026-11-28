@@ -10,6 +10,8 @@ import com.android.bluetooth.bthelper.pods.AccessoryControls.State
 import com.android.settingslib.bluetooth.devicesettings.ActionSwitchPreference
 import com.android.settingslib.bluetooth.devicesettings.ActionSwitchPreferenceState
 import com.android.settingslib.bluetooth.devicesettings.DeviceSetting
+import com.android.settingslib.bluetooth.devicesettings.DeviceSettingContract.GROUP_EXPANDABLE
+import com.android.settingslib.bluetooth.devicesettings.DeviceSettingContract.PREFERENCE_SHOW_AS_LIST
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingContract.PREFERENCE_UPDATE_TOKEN
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingFooterPreference
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingGroup
@@ -50,6 +52,7 @@ internal class NativeDeviceSettings(private val context: Context) {
         const val SOUND_GROUP = 0
         const val PRESS_GROUP = 1
         const val ADVANCED_GROUP = 2
+        const val CONVERSATION_GROUP = 3
 
         // Put Off last: the headset can independently revoke it without shifting the other modes.
         val listeningModes = intArrayOf(2, 3, 4, 1)
@@ -73,14 +76,16 @@ internal class NativeDeviceSettings(private val context: Context) {
             Switch(NativeSettingIds.OFF_LISTENING_MODE, Control.OFF_LISTENING_MODE,
                 R.string.native_off_listening_mode),
             Switch(NativeSettingIds.ONE_BUD_ANC, Control.ONE_BUD_ANC, R.string.native_one_bud_anc),
+            Switch(NativeSettingIds.ACCESSORY_EAR_DETECTION, Control.ACCESSORY_EAR_DETECTION,
+                R.string.native_accessory_ear_detection),
+        )
+        val conversationSwitches = arrayOf(
             Switch(NativeSettingIds.PAUSE_MUSIC_WHEN_SPEAKING, Control.PAUSE_MUSIC_WHEN_SPEAKING,
                 R.string.conversational_awareness_pause_music_title,
                 R.string.conversational_awareness_pause_music_summary),
             Switch(NativeSettingIds.RELATIVE_CONVERSATION_VOLUME, Control.RELATIVE_CONVERSATION_VOLUME,
                 R.string.relative_conversational_awareness_volume_title,
                 R.string.relative_conversational_awareness_volume_summary),
-            Switch(NativeSettingIds.ACCESSORY_EAR_DETECTION, Control.ACCESSORY_EAR_DETECTION,
-                R.string.native_accessory_ear_detection),
         )
         val pressSwitches = arrayOf(
             Switch(NativeSettingIds.VOLUME_SWIPE, Control.VOLUME_SWIPE, R.string.native_volume_swipe),
@@ -102,7 +107,7 @@ internal class NativeDeviceSettings(private val context: Context) {
                 R.string.native_sleep_detection),
             Switch(NativeSettingIds.AUTO_CONNECT, Control.AUTO_CONNECT, R.string.native_auto_connect),
         )
-        val switchesById = (panelSwitches + soundSwitches + pressSwitches + advancedSwitches)
+        val switchesById = (panelSwitches + soundSwitches + conversationSwitches + pressSwitches + advancedSwitches)
             .associateBy { it.id }
         val pressLabels = intArrayOf(
             R.string.native_press_default, R.string.native_press_slower, R.string.native_press_slowest,
@@ -129,10 +134,10 @@ internal class NativeDeviceSettings(private val context: Context) {
                 R.string.native_left_press_hold, pressHoldActionLabels, pressHoldActionIcons),
             Segments(NativeSettingIds.RIGHT_PRESS_HOLD_ACTION, Control.RIGHT_PRESS_HOLD_ACTION,
                 R.string.native_right_press_hold, pressHoldActionLabels, pressHoldActionIcons),
-            Segments(NativeSettingIds.VOLUME_SWIPE_DURATION, Control.VOLUME_SWIPE_DURATION,
-                R.string.native_volume_swipe_duration, holdLabels, pressIcons),
         )
-        val segmentsById = (soundSegments + pressSegments).associateBy { it.id }
+        val volumeSwipeLength = Segments(NativeSettingIds.VOLUME_SWIPE_DURATION,
+            Control.VOLUME_SWIPE_DURATION, R.string.native_volume_swipe_duration, holdLabels, pressIcons)
+        val segmentsById = (soundSegments + pressSegments + volumeSwipeLength).associateBy { it.id }
         val adaptivePresets = intArrayOf(0, 50, 100)
         val conversationPresets = intArrayOf(0, Control.CONVERSATION_VOLUME.default, 100)
     }
@@ -168,11 +173,15 @@ internal class NativeDeviceSettings(private val context: Context) {
         moreSettingsItems = buildList {
             soundSwitches.forEach { add(provided(it.id, SOUND_GROUP)) }
             add(provided(NativeSettingIds.ADAPTIVE_NOISE_LEVEL, SOUND_GROUP))
-            add(provided(NativeSettingIds.CONVERSATION_VOLUME, SOUND_GROUP))
             soundSegments.forEach { add(provided(it.id, SOUND_GROUP)) }
+            conversationSwitches.forEach { add(provided(it.id, CONVERSATION_GROUP)) }
+            add(provided(NativeSettingIds.CONVERSATION_VOLUME, CONVERSATION_GROUP))
             listeningModes.forEach { add(provided(cycleIds[it - 1], PRESS_GROUP)) }
             pressSegments.forEach { add(provided(it.id, PRESS_GROUP)) }
-            pressSwitches.forEach { add(provided(it.id, PRESS_GROUP)) }
+            pressSwitches.forEach {
+                add(provided(it.id, PRESS_GROUP))
+                if (it.control == Control.VOLUME_SWIPE) add(provided(volumeSwipeLength.id, PRESS_GROUP))
+            }
             advancedSwitches.forEach { add(provided(it.id, ADVANCED_GROUP)) }
             add(provided(NativeSettingIds.CHIME_VOLUME, ADVANCED_GROUP))
             add(provided(NativeSettingIds.MORE_SETTINGS_FOOTER))
@@ -181,6 +190,10 @@ internal class NativeDeviceSettings(private val context: Context) {
             DeviceSettingGroup(context.getString(R.string.native_sound_controls)),
             DeviceSettingGroup(context.getString(R.string.native_press_controls)),
             DeviceSettingGroup(context.getString(R.string.native_advanced_controls)),
+            DeviceSettingGroup(
+                context.getString(R.string.native_conversation_settings),
+                Bundle().apply { putBoolean(GROUP_EXPANDABLE, true) },
+            ),
         ),
     )
 
@@ -322,30 +335,32 @@ internal class NativeDeviceSettings(private val context: Context) {
         val value = state.reported(row.control)?.takeIf { it in row.labels.indices } ?: return
         add(multiToggle(row.id, row.title, row.labels.indices.map {
             Choice(it, context.getString(row.labels[it]), row.icons[it])
-        }, value, state.pending(row.control) == null, actionExtras(state, row.id, row.control)))
+        }, value, state.pending(row.control) == null, actionExtras(state, row.id, row.control),
+            showAsList = true))
     }
 
     private fun MutableList<DeviceSetting>.addPercentSetting(
         state: State, control: Control, id: Int, title: Int, presets: IntArray,
     ) {
         val value = state.reported(control)?.takeIf { it in control.range } ?: return
-        // The ABI exposes segments, not a slider. Keep a nonpreset reported value selected
-        // at the end without making that display-only segment a distinct write target.
+        // Keep a nonpreset value selected so Settings can display it. Only presets are writable.
         val choices = if (value in presets) presets else presets + value
         add(multiToggle(id, title, choices.map {
             Choice(it, context.getString(R.string.native_percent, it), R.drawable.bt_mode_adaptive)
-        }, value, state.pending(control) == null, actionExtras(state, id, control)))
+        }, value, state.pending(control) == null, actionExtras(state, id, control),
+            showAsList = true))
     }
 
     private fun multiToggle(
         id: Int, title: Int, choices: List<Choice>, value: Int, enabled: Boolean, extras: Bundle,
+        showAsList: Boolean = false,
     ): DeviceSetting {
         val preference = MultiTogglePreference.Builder()
             .setTitle(context.getString(title))
             .setState(choices.indexOfFirst { it.value == value })
             .setIsActive(true)
             .setAllowChangingState(enabled)
-            .setExtras(extras)
+            .setExtras(extras.apply { if (showAsList) putBoolean(PREFERENCE_SHOW_AS_LIST, true) })
         for (choice in choices) {
             val icon = icons.computeIfAbsent(choice.icon) {
                 requireNotNull(context.getDrawable(choice.icon)).toBitmap(24, 24, Bitmap.Config.ARGB_8888)

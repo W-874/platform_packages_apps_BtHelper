@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="native_sound_controls">声音设置</string>
+    <string name="native_press_controls">触控与按压</string>
+    <string name="native_advanced_controls">高级设置</string>
+    <string name="native_off_listening_mode">允许关闭噪声控制</string>
+    <string name="native_one_bud_anc">佩戴单只耳机时使用降噪</string>
+    <string name="native_volume_swipe">滑动调节音量</string>
+    <string name="native_case_tones">充电盒提示音</string>
+    <string name="native_press_speed">连按识别速度</string>
+    <string name="native_press_hold_duration">长按时长</string>
+    <string name="native_press_default">默认</string>
+    <string name="native_press_slower">较慢</string>
+    <string name="native_press_slowest">最慢</string>
+    <string name="native_press_longer">较长</string>
+    <string name="native_press_longest">最长</string>
+    <string name="native_sleep_detection">入睡时暂停媒体</string>
+    <string name="native_microphone">麦克风</string>
+    <string name="native_microphone_auto">自动</string>
+    <string name="native_left">左耳</string>
+    <string name="native_right">右耳</string>
+    <string name="native_left_press_hold">左耳长按操作</string>
+    <string name="native_right_press_hold">右耳长按操作</string>
+    <string name="native_volume_swipe_duration">音量滑动长度</string>
+    <string name="native_chime_volume">提示音音量</string>
+    <string name="native_crown_reversed">反转数码表冠音量调节方向</string>
+    <string name="native_accessory_ear_detection">耳机侧佩戴检测</string>
+    <string name="native_auto_connect">自动连接</string>
+    <string name="native_conversation_settings">对话感知设置</string>
+    <string name="native_conversation_volume">说话时的媒体音量</string>
+    <string name="native_adaptive_noise_level">自适应音频强度</string>
+    <string name="native_percent">%1$d%%</string>
+    <string name="native_cycle_mode">长按切换时包含%1$s模式</string>
+    <string name="native_settings_footer">可用选项因耳机型号而异。部分设置会在耳机连接并回报当前状态后显示。</string>
+</resources>

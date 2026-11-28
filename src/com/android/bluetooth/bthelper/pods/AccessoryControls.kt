@@ -124,6 +124,7 @@ internal object AccessoryControls {
                 Control.PERSONALIZED_VOLUME -> hasFeature(PERSONAL_VOLUME)
                 Control.CONVERSATION_AWARENESS -> hasFeature(CONVERSATION_CONFIG)
                 Control.VOLUME_SWIPE -> hasFeature(SWIPE) || confirmed.containsKey(control)
+                Control.VOLUME_SWIPE_DURATION -> confirmed[Control.VOLUME_SWIPE] == 1 && confirmed.containsKey(control)
                 Control.SLEEP_DETECTION -> hasFeature(SLEEP) || confirmed.containsKey(control)
                 Control.AUTOMATIC_EAR_DETECTION, Control.DISCONNECT_WHEN_NOT_WEARING -> hasFeature(WEAR)
                 Control.PAUSE_MUSIC_WHEN_SPEAKING, Control.RELATIVE_CONVERSATION_VOLUME,

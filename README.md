@@ -31,6 +31,9 @@ conversation awareness in Bluetooth device details. The native More Settings
 page hosts the remaining controls, including relative volume, head gestures and
 low-latency audio. The provider reads and updates the existing PodsService
 session. Binding does not open a connection to the headset.
+More Settings shows the current value on a single row for each choice. The
+Conversation awareness settings group expands to show its three media controls.
+Volume swipe length appears when the headset reports that volume swipe is on.
 Discovery uses the three `DEVICE_SETTINGS_CONFIG_*` fragments in Bluetooth
 metadata key 25. BtHelper appends missing fragments that agree with its own
 endpoint. For a supported bonded headset with the complete GMS Fast Pair

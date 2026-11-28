@@ -11,6 +11,8 @@ import com.android.bluetooth.bthelper.pods.AccessoryControls.State
 import com.android.bluetooth.bthelper.utils.models.AirPodsPro2
 import com.android.settingslib.bluetooth.devicesettings.ActionSwitchPreference
 import com.android.settingslib.bluetooth.devicesettings.ActionSwitchPreferenceState
+import com.android.settingslib.bluetooth.devicesettings.DeviceSettingContract.GROUP_EXPANDABLE
+import com.android.settingslib.bluetooth.devicesettings.DeviceSettingContract.PREFERENCE_SHOW_AS_LIST
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingId
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingPreferenceState
 import com.android.settingslib.bluetooth.devicesettings.DeviceSettingState
@@ -41,6 +43,7 @@ class NativeDeviceSettingsTest {
         val labels = context.resources.getStringArray(R.array.listening_modes)
         assertEquals(listOf(labels[1], labels[2], labels[3], labels[0]), modes.toggleInfos.map { it.label })
         assertEquals(1, modes.state)
+        assertFalse(modes.extras.getBoolean(PREFERENCE_SHOW_AS_LIST))
         assertEquals(4, mapper.decode(connected, toggle(NativeSettingIds.ANC, 2, modes.extras))?.value)
         assertEquals(1, mapper.decode(connected, toggle(NativeSettingIds.ANC, 3, modes.extras))?.value)
 
@@ -114,6 +117,14 @@ class NativeDeviceSettingsTest {
             NativeSettingIds.HEAD_GESTURES, NativeSettingIds.DISCONNECT_WHEN_NOT_WEARING,
             NativeSettingIds.ALTERNATE_HEAD_TRACKING_PACKETS, NativeSettingIds.LOW_LATENCY_AUDIO,
         )))
+        val conversation = config.moreSettingsItems.single { it.settingId == NativeSettingIds.CONVERSATION_VOLUME }
+        val groupIndex = requireNotNull(conversation.groupIndex)
+        assertTrue(config.settingGroups!![groupIndex].extras.getBoolean(GROUP_EXPANDABLE))
+        assertEquals(listOf(NativeSettingIds.PAUSE_MUSIC_WHEN_SPEAKING,
+            NativeSettingIds.RELATIVE_CONVERSATION_VOLUME, NativeSettingIds.CONVERSATION_VOLUME),
+            config.moreSettingsItems.filter { it.groupIndex == groupIndex }.map { it.settingId })
+        assertEquals(moreIds.indexOf(NativeSettingIds.VOLUME_SWIPE) + 1,
+            moreIds.indexOf(NativeSettingIds.VOLUME_SWIPE_DURATION))
     }
 
     @Test
@@ -132,12 +143,29 @@ class NativeDeviceSettingsTest {
 
         val speed = settings[NativeSettingIds.PRESS_SPEED] as MultiTogglePreference
         assertEquals(1, speed.state)
+        assertTrue(speed.extras.getBoolean(PREFERENCE_SHOW_AS_LIST))
         assertEquals(2, mapper.decode(state, toggle(NativeSettingIds.PRESS_SPEED, 2, speed.extras))?.value)
         val noise = settings[NativeSettingIds.ADAPTIVE_NOISE_LEVEL] as MultiTogglePreference
         assertEquals(3, noise.state)
         assertEquals(context.getString(R.string.native_percent, 37), noise.toggleInfos[3].label)
         assertNull(mapper.decode(state, toggle(NativeSettingIds.ADAPTIVE_NOISE_LEVEL, 3, noise.extras)))
         assertEquals(50, mapper.decode(state, toggle(NativeSettingIds.ADAPTIVE_NOISE_LEVEL, 1, noise.extras))?.value)
+    }
+
+    @Test
+    fun swipeLengthRequiresTheHeadsetToReportVolumeSwipeOn() {
+        val unknown = connected.copy(confirmed = connected.confirmed + (Control.VOLUME_SWIPE_DURATION to 0))
+        val enabled = unknown.copy(confirmed = unknown.confirmed + (Control.VOLUME_SWIPE to 1))
+        val disabled = unknown.copy(confirmed = unknown.confirmed + (Control.VOLUME_SWIPE to 0))
+        val id = NativeSettingIds.VOLUME_SWIPE_DURATION
+        val length = mapper.settings(enabled).single { it.settingId == id }.preference as MultiTogglePreference
+        val update = toggle(id, 1, length.extras)
+
+        assertEquals(Control.VOLUME_SWIPE_DURATION, mapper.decode(enabled, update)?.control)
+        for (state in listOf(unknown, disabled)) {
+            assertFalse(mapper.settings(state).any { it.settingId == id })
+            assertNull(mapper.decode(state, update))
+        }
     }
 
     private fun anc(state: State) = mapper.settings(state)
